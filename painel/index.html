@@ -93,7 +93,11 @@ h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .tbtn{font-variant-numeric:tabular-nums;min-width:120px}
 .tbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .tbtn.on:hover{background:var(--acc);opacity:.9}
-.card.done .ct{text-decoration:line-through;color:var(--soft)}
+.st{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .42s cubic-bezier(.4,0,.2,1),color .42s}
+.isdone .st,.st.go{background-size:100% 1.5px;color:var(--soft)}
+.okt{color:light-dark(#15803d,#4ade80);font-weight:600}
+.chk.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
 .card.run{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .card::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--c,transparent)}
 .card.dragging{opacity:.35}
@@ -404,7 +408,12 @@ function toggleTimer(t) {
   if (other) update(other, pausePatch(other), "Pausei: " + other.title);
   update(t, { state: "Em curso", mins: Math.round(baseMin(t) * 10) / 10, start: new Date().toISOString(), end: null }, baseMin(t) > 0 ? "Cronómetro retomado" : "Cronómetro iniciado");
 }
-function markDone(t) { const p = running(t) ? pausePatch(t) : {}; update(t, { ...p, state: "Feito" }, "Feita" + (totalMin(t) > 0 ? " · " + mfmt(totalMin(t)) + " no total" : "")); }
+function markDone(t) {
+  document.querySelectorAll(`[data-k="r-${t.id}"] .st,[data-k="c-${t.id}"] .st`).forEach(e => e.classList.add("go"));
+  const c = document.querySelector(`[data-k="r-${t.id}"] .chk`); if (c) { c.classList.add("on", "pop"); c.innerHTML = chkSvg; }
+  setTimeout(() => commitDone(t), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480);
+}
+function commitDone(t) { const p = running(t) ? pausePatch(t) : {}; update(t, { ...p, state: "Feito" }, "Feita" + (totalMin(t) > 0 ? " · " + mfmt(totalMin(t)) + " no total" : "")); }
 const timerBtn = t => { const run = running(t), b = baseMin(t);
   return `<button class="btn tbtn${run ? " on" : ""}" data-timer="${esc(t.id)}" aria-label="${run ? "Pausar" : b > 0 ? "Retomar" : "Começar"}: ${esc(t.title)}">${run ? `❚❚ <span data-since="${esc(t.start)}" data-base="${b}">0:00:00</span>` : b > 0 ? "▶ " + esc(clock(b * 60000)) : "▶ Começar"}</button>`; };
 
@@ -412,7 +421,21 @@ const timerBtn = t => { const run = running(t), b = baseMin(t);
 const chkSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 const cadTag = t => t.cad ? `<span class="tag"><span class="dot" style="background:${cadColor(t.cad)}"></span>${esc(cadName(t.cad))}</span>` : "";
 
+// FLIP: anything with data-k glides from where it was to where it is now
+const snap = () => { const m = new Map(); document.querySelectorAll("[data-k]").forEach(e => m.set(e.dataset.k, e.getBoundingClientRect())); return m; };
+function play(before) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll("[data-k]").forEach(e => {
+    const a = before.get(e.dataset.k); if (!a) return;
+    const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    e.style.transition = "none"; e.style.transform = `translate(${dx}px,${dy}px)`; e.style.position = "relative"; e.style.zIndex = "2";
+    requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = "transform .45s cubic-bezier(.2,.8,.2,1)"; e.style.transform = "";
+      e.addEventListener("transitionend", () => { e.style.transition = e.style.zIndex = e.style.position = ""; }, { once: true }); }));
+  });
+}
 function render() {
+  const before = snap();
   const t0 = today(), m0 = monday(t0);
   if (!sel) sel = m0;
   const all = [...tasks.values()];
@@ -420,7 +443,7 @@ function render() {
   $("todayH").textContent = `Hoje · ${DOWL[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()]}`;
 
   // today + overdue
-  const tod = all.filter(t => t.date === t0 && t.state !== "Anulada").sort(byPer);
+  const tod = all.filter(t => t.date === t0 && t.state !== "Anulada").sort((a, b) => byState(a, b) || byPer(a, b));
   const late = all.filter(t => t.date && t.date < t0 && pending(t)).sort((a, b) => a.date.localeCompare(b.date));
   const todH = tod.reduce((s, t) => s + (t.est || 0), 0);
   const todDone = tod.filter(t => t.state === "Feito").length;
@@ -473,6 +496,7 @@ function render() {
     return `<div class="fr" data-open="${esc(t.id)}" tabindex="0" role="button"><span style="display:flex;gap:10px;align-items:center"><span class="dot" style="background:${cadColor(t.cad)}"></span><span>${esc(t.title)}</span></span><span class="h">est. ${t.est != null ? hfmt(t.est) : "—"}</span><span class="h${over ? " over-est" : ""}">real ${r != null ? mfmt(r) : "—"}</span>${t.notes ? `<span class="n">${esc(t.notes)}</span>` : ""}</div>`; }).join("")
     : `<div class="empty">Ainda nenhuma tarefa feita nesta semana.</div>`;
   tick();
+  play(before);
 }
 const byPer = (a, b) => ({ "Manhã": 0, "": 1, "Tarde": 2 }[a.per || ""] - { "Manhã": 0, "": 1, "Tarde": 2 }[b.per || ""]) || byState(a, b);
 const byState = (a, b) => (a.state === "Feito") - (b.state === "Feito");
@@ -481,14 +505,14 @@ function todayRow(t, isLate) {
   const run = running(t), done = t.state === "Feito", r = realMin(t);
   const right = done ? `<span class="h">real ${r != null ? mfmt(r) : "—"}</span>`
     : timerBtn(t);
-  return `<div class="row"><button class="chk${done ? " on" : ""}" data-toggle="${esc(t.id)}" aria-label="${done ? "Marcar por fazer: " : "Marcar feita: "}${esc(t.title)}">${done ? chkSvg : ""}</button>
-    <span class="t" data-open="${esc(t.id)}" style="${done ? "text-decoration:line-through;color:var(--soft)" : ""}">${esc(t.title)}</span>
+  return `<div class="row${done ? " isdone" : ""}" data-k="r-${esc(t.id)}"><button class="chk${done ? " on" : ""}" data-toggle="${esc(t.id)}" aria-label="${done ? "Marcar por fazer: " : "Marcar feita: "}${esc(t.title)}">${done ? chkSvg : ""}</button>
+    <span class="t" data-open="${esc(t.id)}"><span class="st">${esc(t.title)}</span></span>
     ${isLate ? `<span class="late" style="font-size:13px">atrasada · ${esc(short(t.date))}</span><button class="btn ghost" data-today="${esc(t.id)}">Passar para hoje</button>` : ""}
     ${t.per ? `<span class="badge">${esc(t.per)}</span>` : ""}${cadTag(t)}<span class="h">${t.est != null ? hfmt(t.est) : ""}</span>${right}</div>`;
 }
 function card(t) {
   const run = running(t), done = t.state === "Feito";
-  return `<div class="card${done ? " done" : ""}${run ? " run" : ""}" style="--c:${cadColor(t.cad)}" data-card="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.title)}"><span class="ct">${esc(t.title)}</span><span class="cm">${cadTag(t) || "<span></span>"}<span>${run ? `<span class="timer" data-since="${esc(t.start)}" data-base="${baseMin(t)}"></span>` : done ? "✓ feita" : t.est != null ? hfmt(t.est) : ""}</span></span></div>`;
+  return `<div class="card${done ? " done isdone" : ""}${run ? " run" : ""}" data-k="c-${esc(t.id)}" style="--c:${cadColor(t.cad)}" data-card="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.title)}"><span class="ct"><span class="st">${esc(t.title)}</span></span><span class="cm">${cadTag(t) || "<span></span>"}<span>${run ? `<span class="timer" data-since="${esc(t.start)}" data-base="${baseMin(t)}"></span>` : done ? `<span class="okt">✓ feita</span>` : t.est != null ? hfmt(t.est) : ""}</span></span></div>`;
 }
 function tick() { document.querySelectorAll("[data-since]").forEach(e => { e.textContent = clock(Date.now() - new Date(e.dataset.since) + (Number(e.dataset.base) || 0) * 60000); }); }
 setInterval(tick, 1000);
