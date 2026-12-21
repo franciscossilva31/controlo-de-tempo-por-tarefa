@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planeamento de estudo</title>
+<meta name="claude:search" content="Painel de planeamento de estudo semanal ligado a uma base de tarefas no Notion. Mostra as tarefas de hoje com cronómetro, os próximos prazos, um quadro da semana com cada dia dividido em manhã e tarde onde se arrastam tarefas, as tarefas por planear e as feitas com tempo real face ao estimado. Tem uma faixa de semanas para saltar para qualquer semana. Parecido com um quadro kanban ou uma agenda semanal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#191919);--ink:light-dark(#1f1e1b,#ecebe8);--soft:light-dark(#6b6a66,#9b9a96);--faint:light-dark(#9a9994,#6f6e6a);
+--line:light-dark(#e9e9e7,#2f2f2e);--panel:light-dark(#f7f7f5,#202020);--card:light-dark(#ffffff,#262626);--hover:light-dark(#f1f1ef,#2c2c2c);
+--acc:light-dark(#2563eb,#6b9bff);--accbg:light-dark(#eaf1ff,#1d2a44);--warn:light-dark(#c2410c,#fb923c);--ok:light-dark(#15803d,#4ade80);--late:light-dark(#b91c1c,#f87171);
+--shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:28px max(16px,4vw) 64px;display:flex;flex-direction:column;gap:28px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
+.sub{margin:6px 0 0;color:var(--soft);font-size:15px}
+h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.hint{font-size:13px;color:var(--soft)}
+.btn{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500}
+.btn:hover{background:var(--hover)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.pri:hover{opacity:.88}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--hover)}
+.btn:disabled{opacity:.45;cursor:default}
+.icon{width:36px;padding:0}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.top{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sech{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);min-height:56px}
+.row:last-child{border-bottom:0}
+.row .t{flex:1 1 auto;font-size:15px;cursor:pointer}
+.row .t:hover{text-decoration:underline;text-decoration-color:var(--faint)}
+.chk{width:22px;height:22px;flex:none;border-radius:6px;border:1.5px solid var(--faint);background:transparent;display:grid;place-items:center;padding:0}
+.chk:hover{border-color:var(--ink)}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.chk svg{width:14px;height:14px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--soft);white-space:nowrap}
+.h{font-size:13px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--acc)}
+.foot{padding:10px 14px;font-size:13px;color:var(--soft);background:var(--panel);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.late{color:var(--late);font-weight:600}
+.empty{padding:22px 14px;color:var(--soft);font-size:14px;text-align:center}
+.dl{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);min-height:52px;cursor:pointer}
+.dl:last-child{border-bottom:0}
+.dl:hover{background:var(--hover)}
+.when{width:64px;flex:none;font-size:13px;font-weight:600;color:var(--soft)}
+.when.soon{color:var(--warn)}
+.weeks{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:thin}
+.wk{flex:none;scroll-snap-align:center;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:118px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-align:left}
+.wk:hover{background:var(--hover)}
+.wk b{font-size:14px;font-weight:600}
+.wk span{font-size:12px;color:var(--soft)}
+.wk.cur b::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
+.wk.sel{background:var(--ink);border-color:var(--ink)}
+.wk.sel b,.wk.sel span{color:var(--bg)}
+.wk.past{opacity:.7}
+.wnav{display:flex;align-items:center;gap:6px}
+.prog{height:6px;border-radius:3px;background:var(--panel);overflow:hidden;width:160px}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.boardw{overflow-x:auto;padding-bottom:6px}
+.board{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;min-width:1100px}
+.day{background:var(--panel);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:340px;border:1px solid transparent}
+.day.today{border-color:var(--acc);background:var(--accbg)}
+.day.pastday{opacity:.72}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 2px}
+.dh b{font-size:14px;font-weight:600}
+.dh .add{width:28px;height:28px;border-radius:6px;border:0;background:transparent;color:var(--soft);font-size:18px;line-height:1;display:grid;place-items:center}
+.dh .add:hover{background:var(--hover);color:var(--ink)}
+.zone{display:flex;flex-direction:column;gap:6px;flex:1;border-radius:8px;padding:6px;min-height:72px;transition:background .12s}
+.zone+.zone{border-top:1px dashed var(--line);border-radius:0 0 8px 8px}
+.zl{font-size:11px;font-weight:600;color:var(--faint);padding:0 2px;display:flex;justify-content:space-between}
+.zone.over,.plist.over{background:var(--accbg);outline:2px dashed var(--acc);outline-offset:-2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;cursor:grab;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 1px rgba(0,0,0,.03);position:relative;text-align:left;width:100%}
+.card:hover{border-color:var(--faint)}
+.card .ct{font-size:13px;line-height:1.35;font-weight:500}
+.card .cm{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--soft);gap:6px}
+.card.done .ct{text-decoration:line-through;color:var(--soft)}
+.card.run{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--c,transparent)}
+.card.dragging{opacity:.35}
+.dragghost{position:fixed;z-index:50;pointer-events:none;box-shadow:var(--shadow);transform:rotate(2deg);opacity:.95;cursor:grabbing}
+body.dnd,body.dnd *{cursor:grabbing!important;user-select:none}
+.bottom{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px}
+@media(max-width:860px){.bottom{grid-template-columns:minmax(0,1fr)}}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;padding:10px;border-radius:12px;background:var(--panel);min-height:96px}
+.plist .empty{grid-column:1/-1}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.fr:last-child{border-bottom:0}
+.fr:hover{background:var(--hover)}
+.fr .n{grid-column:1/-1;font-size:13px;color:var(--soft);white-space:pre-wrap}
+.over-est{color:var(--warn);font-weight:700}
+.badge{font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:var(--panel);color:var(--soft)}
+dialog{border:0;padding:0;border-radius:16px;background:var(--card);color:var(--ink);width:min(520px,calc(100vw - 24px));box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+.sheet{padding:22px;display:flex;flex-direction:column;gap:14px}
+.sheet h3{margin:0;font-size:20px;line-height:1.25}
+.f{display:flex;flex-direction:column;gap:6px}
+.f label{font-size:13px;font-weight:500;color:var(--soft)}
+.f input,.f select,.f textarea{font-size:16px;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);min-height:42px;width:100%}
+.f textarea{min-height:110px;resize:vertical}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;min-height:40px;border:0;background:transparent;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.acts a{font-size:14px;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:var(--shadow);z-index:60;display:none;max-width:calc(100vw - 32px)}
+.toast.show{display:block}
+.skel{background:linear-gradient(90deg,var(--panel),var(--hover),var(--panel));background-size:200% 100%;animation:sk 1.2s infinite;border-radius:8px;height:56px;margin:8px}
+@keyframes sk{to{background-position:-200% 0}}
+.notice{padding:16px;border-radius:12px;background:var(--panel);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.row{flex-wrap:wrap;gap:8px 10px}.row .t{flex-basis:calc(100% - 40px)}.when{width:56px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Planeamento de estudo</h1>
+    <p class="sub" id="sub">A carregar as tuas tarefas do Notion…</p>
+  </div>
+  <div class="status"><span id="sync">—</span><button class="btn icon ghost" id="reload" title="Atualizar" aria-label="Atualizar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button></div>
+</header>
+
+<div id="notice"></div>
+
+<div class="top">
+  <section class="sec">
+    <div class="sech"><h2 id="todayH">Hoje</h2><span class="hint" id="todayHint"></span></div>
+    <div class="box" id="today"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+  <section class="sec">
+    <div class="sech"><h2>Próximos prazos e exames</h2><span class="hint">por Data limite</span></div>
+    <div class="box" id="dead"><div class="skel"></div></div>
+  </section>
+</div>
+
+<section class="sec">
+  <div class="sech">
+    <div><h2 id="weekH">Semana</h2><div class="hint" id="weekHint"></div></div>
+    <div class="wnav">
+      <div class="prog" title="Horas feitas / planeadas"><i id="prog" style="width:0"></i></div>
+      <button class="btn icon" id="prev" aria-label="Semana anterior">‹</button>
+      <button class="btn" id="now">Esta semana</button>
+      <button class="btn icon" id="next" aria-label="Semana seguinte">›</button>
+    </div>
+  </div>
+  <nav class="weeks" id="weeks" aria-label="Escolher semana"></nav>
+  <div class="boardw"><div class="board" id="board"></div></div>
+  <div class="hint">Arrasta as tarefas entre dias e entre manhã e tarde (no telemóvel: mantém o dedo na tarefa e arrasta). Toca numa tarefa para a abrir.</div>
+</section>
+
+<div class="bottom">
+  <section class="sec">
+    <div class="sech"><h2>Por planear</h2><span class="hint">arrasta para um dia</span></div>
+    <div class="plist" id="unplanned" data-drop="none"></div>
+  </section>
+  <section class="sec">
+    <div class="sech"><h2 id="doneH">Feitas nesta semana</h2><span class="hint">tempo real vs. estimado · notas do fecho</span></div>
+    <div class="box" id="done"></div>
+  </section>
+</div>
+</div>
+
+<dialog id="dlg"><form class="sheet" id="form" method="dialog">
+  <h3 id="fTitleH">Tarefa</h3>
+  <div class="f" id="fNameW"><label for="fName">Tarefa</label><input id="fName" autocomplete="off" required></div>
+  <div class="g2">
+    <div class="f"><label for="fCad">Cadeira</label><select id="fCad"></select></div>
+    <div class="f"><label for="fState">Estado</label><select id="fState"><option>Por fazer</option><option>Em curso</option><option>Feito</option><option>Anulada</option></select></div>
+  </div>
+  <div class="g2">
+    <div class="f"><label for="fDate">Data planeada</label><input id="fDate" type="date"></div>
+    <div class="f"><label for="fEst">Tempo estimado (h)</label><input id="fEst" type="number" min="0" step="0.25" inputmode="decimal"></div>
+  </div>
+  <div class="f"><label>Período</label><div class="seg" id="fPer"><button type="button" data-v="Manhã">Manhã</button><button type="button" data-v="Tarde">Tarde</button><button type="button" data-v="">Sem período</button></div></div>
+  <div class="f"><label for="fLim">Data limite (prazo ou exame)</label><input id="fLim" type="date"></div>
+  <div class="f"><label for="fNotes">Notas</label><textarea id="fNotes" placeholder="O que fizeste, onde ficaste, o que falta…"></textarea></div>
+  <div class="hint" id="fReal"></div>
+  <div class="acts">
+    <a id="fOpen" href="#" target="_blank" rel="noopener">Abrir no Notion ↗</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn" id="fTimer">▶ Começar</button>
+      <button type="button" class="btn ghost" id="fCancel">Cancelar</button>
+      <button type="submit" class="btn pri" id="fSave">Guardar</button>
+    </div>
+  </div>
+</form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const S = "Notion";
+const TASKS = "collection://41fa6117-4568-81b3-b907-000bb156f132";
+const TASKS_ID = "41fa6117-4568-81b3-b907-000bb156f132";
+const WEEKS = "collection://41fa6117-4568-8116-8cdf-000b7be99720";
+const WEEKS_ID = "41fa6117-4568-8116-8cdf-000b7be99720";
+const CADS = "collection://41fa6117-4568-810f-997d-000bb03dc505";
+const COLORS = {TEOES:"#d44c47",METEF:"#9065b0",CONSM:"#448361",METIP:"#337ea9",MCOMP:"#c29343",ESTES:"#c14c8a",AGPIN:"#d9730d"};
+const PROPS = ["Tarefa","Estado","Cadeira","Data planeada","Data limite","Tempo estimado","Notas","Início real","Fim real","Período","Semana","Prioridade"];
+const DOW = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESL = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const DOWL = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let mcp = null;
+const tasks = new Map();   // id -> task
+const weeks = new Map();   // monday iso -> {id,url,title}
+const cads = [];           // {id,url,name}
+const loadedRanges = [];
+let sel = null;            // selected monday iso
+let editing = null;        // task id or {new:true}
+let fPer = "";
+
+// ---------- dates ----------
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.slice(0, 10).split("-").map(Number); return new Date(y, m - 1, d); };
+const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const monday = s => { const d = parse(s); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return iso(d); };
+const today = () => iso(new Date());
+const short = s => { const d = parse(s); return `${d.getDate()} ${MES[d.getMonth()]}`; };
+const range = m => { const a = parse(m), b = parse(addD(m, 6)); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MES[b.getMonth()]}` : `${a.getDate()} ${MES[a.getMonth()]} – ${b.getDate()} ${MES[b.getMonth()]}`; };
+const weekTitle = m => { const a = parse(m), b = parse(addD(m, 6));
+  if (a.getMonth() === b.getMonth()) return `Semana ${a.getDate()}–${b.getDate()} ${MESL[b.getMonth()]} ${b.getFullYear()}`;
+  if (a.getFullYear() === b.getFullYear()) return `Semana ${a.getDate()} ${MESL[a.getMonth()]} – ${b.getDate()} ${MESL[b.getMonth()]} ${b.getFullYear()}`;
+  return `Semana ${a.getDate()} ${MESL[a.getMonth()]} ${a.getFullYear()} – ${b.getDate()} ${MESL[b.getMonth()]} ${b.getFullYear()}`; };
+const hfmt = n => (Math.round(n * 10) / 10).toLocaleString("pt-PT") + " h";
+const mfmt = m => { m = Math.max(0, Math.round(m)); const h = Math.floor(m / 60), r = m % 60; return h ? `${h} h${r ? " " + r + " min" : ""}` : `${r} min`; };
+const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+
+// ---------- data ----------
+const idOf = u => { const m = String(u || "").replace(/-/g, "").match(/([0-9a-f]{32})(?:[?#]|$)/i); return m ? m[1] : String(u || ""); };
+const rel = v => { if (!v) return []; if (Array.isArray(v)) return v; try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch { return []; } };
+const payloadOf = r => { let p = r?.payload; if (typeof p === "string") { try { p = JSON.parse(p); } catch {} } return p || {}; };
+
+function toTask(r) {
+  const cad = rel(r["Cadeira"])[0];
+  return {
+    id: idOf(r.url), url: String(r.url || ""), title: r["Tarefa"] || "Sem título", state: r["Estado"] || "Por fazer",
+    cad: cad ? idOf(cad) : null, date: r["date:Data planeada:start"] ? r["date:Data planeada:start"].slice(0, 10) : null,
+    limit: r["date:Data limite:start"] ? r["date:Data limite:start"].slice(0, 10) : null,
+    est: typeof r["Tempo estimado"] === "number" ? r["Tempo estimado"] : null, notes: r["Notas"] || "",
+    start: r["date:Início real:start"] || null, end: r["date:Fim real:start"] || null,
+    per: r["Período"] || "", week: rel(r["Semana"])[0] ? idOf(rel(r["Semana"])[0]) : null, prio: r["Prioridade"] || ""
+  };
+}
+const cadName = id => cads.find(c => c.id === id)?.name || "";
+const cadColor = id => COLORS[cadName(id)] || "#9a9994";
+const realMin = t => t.start && t.end ? (new Date(t.end) - new Date(t.start)) / 60000 : null;
+const running = t => t.state === "Em curso" && t.start && !t.end;
+const pending = t => t.state === "Por fazer" || t.state === "Em curso";
+
+async function call(tool, input) {
+  if (!mcp) throw { code: "no_mcp" };
+  return payloadOf(await mcp.callTool(S, tool, input));
+}
+async function rows(ds, extra) {
+  const p = await call("notion-query-data-sources", { data: { mode: "rows", data_source_url: ds, limit: 100, ...extra } });
+  return Array.isArray(p.results) ? p.results : [];
+}
+const stateFilter = { type: "property", property: "Estado", propertyType: "status", operator: "status_is", value: [{ type: "is_option", value: "Por fazer" }, { type: "is_option", value: "Em curso" }] };
+const dateRange = (a, b) => ({ type: "property", property: "Data planeada", propertyType: "date", operator: "date_is_within", value: { type: "exact", value: { type: "daterange", start_date: a, end_date: b } } });
+
+async function loadRange(a, b) {
+  const rs = await rows(TASKS, { filter: { type: "group", operator: "and", filters: [dateRange(a, b)] }, filter_properties: PROPS, sort: [{ property: "Data planeada", direction: "ascending" }] });
+  rs.forEach(r => { const t = toTask(r); tasks.set(t.id, t); });
+  loadedRanges.push([a, b]);
+}
+const covered = m => loadedRanges.some(([a, b]) => a <= m && addD(m, 6) <= b);
+
+async function loadAll() {
+  setSync("A sincronizar…");
+  try {
+    const t0 = today(), m0 = monday(t0);
+    const [cr, wr, pr] = await Promise.all([
+      rows(CADS, { filter_properties: ["Cadeira"] }),
+      rows(WEEKS, { filter_properties: ["Semana", "Início", "Fim", "Estado"], sort: [{ property: "Início", direction: "descending" }] }),
+      rows(TASKS, { filter: { type: "group", operator: "and", filters: [stateFilter] }, filter_properties: PROPS })
+    ]);
+    cads.length = 0;
+    cr.forEach(r => cads.push({ id: idOf(r.url), url: r.url, name: r["Cadeira"] || "?" }));
+    cads.sort((a, b) => a.name.localeCompare(b.name));
+    weeks.clear();
+    wr.forEach(r => { const s = r["date:Início:start"]; if (s) { const m = monday(s); if (!weeks.has(m) || String(r["Semana"]).startsWith("Semana")) weeks.set(m, { id: idOf(r.url), url: r.url, title: r["Semana"] || "" }); } });
+    tasks.clear(); loadedRanges.length = 0;
+    pr.forEach(r => { const t = toTask(r); tasks.set(t.id, t); });
+    await loadRange(addD(m0, -42), addD(m0, 13));
+    if (sel && !covered(sel)) await loadRange(sel, addD(sel, 6));
+    $("notice").innerHTML = "";
+    setSync("Sincronizado às " + new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }));
+  } catch (e) { failed(e); }
+  render();
+}
+
+function failed(e) {
+  const code = e?.code || "";
+  let msg = "Não consegui ler o Notion. Tenta atualizar daqui a pouco.";
+  if (code === "no_mcp") msg = "Esta página precisa da tua ligação ao Notion. Abre-a no Claude, com sessão iniciada, e aceita o acesso ao Notion quando for pedido.";
+  else if (code === "needs_reauth") msg = "A ligação ao Notion expirou. Volta a ligar o Notion em claude.ai → Definições → Conectores e atualiza a página.";
+  else if (code === "server_not_connected" || code === "selection_required") msg = "O Notion não está ligado à tua conta Claude. Liga-o em claude.ai → Definições → Conectores.";
+  else if (code === "permission_denied" || code === "consent_denied") msg = "O acesso ao Notion foi recusado. Atualiza a página e aceita o pedido de acesso.";
+  $("notice").innerHTML = `<div class="notice">${esc(msg)}</div>`;
+  setSync("Sem ligação");
+}
+const setSync = s => { $("sync").textContent = s; };
+let toastT;
+const toast = s => { const t = $("toast"); t.textContent = s; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); };
+
+// writes run one at a time
+let chain = Promise.resolve();
+const queue = fn => (chain = chain.then(fn, fn));
+
+async function ensureWeek(m) {
+  if (weeks.has(m)) return weeks.get(m).url;
+  await call("notion-create-pages", { parent: { type: "data_source_id", data_source_id: WEEKS_ID }, pages: [{ properties: {
+    "Semana": weekTitle(m), "date:Início:start": m, "date:Início:is_datetime": 0, "date:Fim:start": addD(m, 6), "date:Fim:is_datetime": 0, "Estado": "Planeada" } }] });
+  const wr = await rows(WEEKS, { filter_properties: ["Semana", "Início"], sort: [{ property: "Início", direction: "descending" }] });
+  wr.forEach(r => { const s = r["date:Início:start"]; if (s && monday(s) === m && String(r["Semana"]).startsWith("Semana")) weeks.set(m, { id: idOf(r.url), url: r.url, title: r["Semana"] }); });
+  return weeks.get(m)?.url || null;
+}
+
+function patchProps(t, p) {
+  const out = {};
+  if ("title" in p) out["Tarefa"] = p.title;
+  if ("state" in p) out["Estado"] = p.state;
+  if ("cad" in p) out["Cadeira"] = p.cad ? [p.cad] : [];
+  if ("date" in p) { out["date:Data planeada:start"] = p.date; if (p.date) out["date:Data planeada:is_datetime"] = 0; }
+  if ("limit" in p) { out["date:Data limite:start"] = p.limit; if (p.limit) out["date:Data limite:is_datetime"] = 0; }
+  if ("est" in p) out["Tempo estimado"] = p.est;
+  if ("notes" in p) out["Notas"] = p.notes;
+  if ("per" in p) out["Período"] = p.per || null;
+  if ("start" in p) { out["date:Início real:start"] = p.start; if (p.start) out["date:Início real:is_datetime"] = 1; }
+  if ("end" in p) { out["date:Fim real:start"] = p.end; if (p.end) out["date:Fim real:is_datetime"] = 1; }
+  return out;
+}
+
+function update(t, p, okMsg) {
+  const before = { ...t };
+  Object.assign(t, p);
+  render();
+  return queue(async () => {
+    try {
+      const props = patchProps(t, p);
+      if ("date" in p) {
+        if (p.date) { const w = await ensureWeek(monday(p.date)); if (w) { props["Semana"] = [w]; t.week = idOf(w); } }
+        else props["Semana"] = [];
+      }
+      await call("notion-update-page", { page_id: t.id, command: "update_properties", properties: props });
+      setSync("Guardado às " + new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }));
+      if (okMsg) toast(okMsg);
+    } catch (e) {
+      Object.assign(t, before); render();
+      toast(e?.code === "needs_reauth" ? "A ligação ao Notion expirou: liga-o de novo nos Conectores." : "Não foi possível guardar no Notion. A alteração foi desfeita.");
+    }
+  });
+}
+
+async function createTask(p) {
+  return queue(async () => {
+    try {
+      const props = patchProps({}, p);
+      props["Estado"] = props["Estado"] || "Por fazer";
+      if (p.date) { const w = await ensureWeek(monday(p.date)); if (w) props["Semana"] = [w]; }
+      await call("notion-create-pages", { parent: { type: "data_source_id", data_source_id: TASKS_ID }, pages: [{ properties: props }] });
+      toast("Tarefa criada no Notion");
+      await loadAll();
+    } catch (e) { toast("Não foi possível criar a tarefa no Notion."); }
+  });
+}
+
+const startTimer = t => { if (tasks.size && [...tasks.values()].some(x => x !== t && running(x))) toast("Atenção: já tens outra tarefa em curso.");
+  update(t, { state: "Em curso", start: new Date().toISOString(), end: null }, "Cronómetro iniciado"); };
+const stopTimer = t => { const end = new Date().toISOString(); const m = t.start ? (new Date(end) - new Date(t.start)) / 60000 : 0;
+  update(t, { state: "Feito", end }, "Feito · " + mfmt(m) + " registados"); };
+
+// ---------- render ----------
+const chkSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+const cadTag = t => t.cad ? `<span class="tag"><span class="dot" style="background:${cadColor(t.cad)}"></span>${esc(cadName(t.cad))}</span>` : "";
+
+function render() {
+  const t0 = today(), m0 = monday(t0);
+  if (!sel) sel = m0;
+  const all = [...tasks.values()];
+  const d = new Date();
+  $("todayH").textContent = `Hoje · ${DOWL[d.getDay()]}, ${d.getDate()} ${MES[d.getMonth()]}`;
+
+  // today + overdue
+  const tod = all.filter(t => t.date === t0 && t.state !== "Anulada").sort(byPer);
+  const late = all.filter(t => t.date && t.date < t0 && pending(t)).sort((a, b) => a.date.localeCompare(b.date));
+  const todH = tod.reduce((s, t) => s + (t.est || 0), 0);
+  const todDone = tod.filter(t => t.state === "Feito").length;
+  $("todayHint").textContent = tod.length ? `${todDone}/${tod.length} feitas · ${hfmt(todH)}` : "";
+  let h = tod.map(t => todayRow(t, false)).join("") + late.map(t => todayRow(t, true)).join("");
+  if (!h) h = `<div class="empty">Nada marcado para hoje. Arrasta uma tarefa para o dia de hoje no quadro.</div>`;
+  if (tod.length || late.length) h += `<div class="foot"><span>Total de hoje: ${hfmt(todH)}</span>${late.length ? `<span class="late">${late.length} atrasada${late.length > 1 ? "s" : ""}</span>` : ""}</div>`;
+  $("today").innerHTML = h;
+
+  // deadlines
+  const dl = all.filter(t => t.limit && t.limit >= t0 && pending(t)).sort((a, b) => a.limit.localeCompare(b.limit)).slice(0, 8);
+  $("dead").innerHTML = dl.length ? dl.map(t => { const days = Math.round((parse(t.limit) - parse(t0)) / 864e5);
+    return `<div class="dl" data-open="${esc(t.id)}" tabindex="0" role="button"><span class="when${days <= 7 ? " soon" : ""}">${esc(short(t.limit))}</span><span class="dot" style="background:${cadColor(t.cad)}"></span><span style="flex:1">${esc(t.title)}</span><span class="h">${days === 0 ? "hoje" : days === 1 ? "amanhã" : "em " + days + " dias"}</span></div>`; }).join("")
+    : `<div class="empty">Sem prazos à vista. Abre uma tarefa e preenche a Data limite para a ver aqui.</div>`;
+
+  // weeks strip
+  const ws = []; for (let i = -6; i <= 8; i++) ws.push(addD(m0, i * 7));
+  if (!ws.includes(sel)) { ws.push(sel); ws.sort(); }
+  $("weeks").innerHTML = ws.map(m => { const wt = all.filter(t => t.date && monday(t.date) === m && t.state !== "Anulada");
+    const n = wt.length, hh = wt.reduce((s, t) => s + (t.est || 0), 0), dn = wt.filter(t => t.state === "Feito").length;
+    const info = covered(m) || n ? (n ? `${dn}/${n} feitas · ${hfmt(hh)}` : "sem tarefas") : "toca para ver";
+    return `<button class="wk${m === sel ? " sel" : ""}${m === m0 ? " cur" : ""}${m < m0 ? " past" : ""}" data-week="${m}" aria-pressed="${m === sel}"><b>${esc(range(m))}</b><span>${esc(info)}</span></button>`; }).join("");
+
+  // board
+  const wk = all.filter(t => t.date && monday(t.date) === sel && t.state !== "Anulada");
+  const plan = wk.reduce((s, t) => s + (t.est || 0), 0), doneH = wk.filter(t => t.state === "Feito").reduce((s, t) => s + (t.est || 0), 0);
+  $("weekH").textContent = weekTitle(sel) + (sel === m0 ? " · esta semana" : "");
+  $("weekHint").textContent = wk.length ? `${wk.length} tarefas · ${hfmt(plan)} planeadas · ${wk.filter(t => t.state === "Feito").length} feitas` : (covered(sel) ? "Semana vazia: usa o + de cada dia ou arrasta tarefas de \"Por planear\"." : "A carregar…");
+  $("prog").style.width = plan ? Math.min(100, doneH / plan * 100) + "%" : "0";
+  let b = "";
+  for (let i = 0; i < 7; i++) {
+    const day = addD(sel, i), dd = parse(day), dt = wk.filter(t => t.date === day);
+    const dh = dt.reduce((s, t) => s + (t.est || 0), 0);
+    const zone = (per, label) => { const z = dt.filter(t => (t.per || "") === per).sort(byState);
+      if (!per && !z.length) return "";
+      const zh = z.reduce((s, t) => s + (t.est || 0), 0);
+      return `<div class="zone" data-drop="${day}|${per}"><div class="zl"><span>${label}</span><span>${zh ? hfmt(zh) : ""}</span></div>${z.map(card).join("")}</div>`; };
+    b += `<div class="day${day === t0 ? " today" : ""}${day < t0 ? " pastday" : ""}"><div class="dh"><b>${DOW[i]} ${dd.getDate()}</b><span style="display:flex;align-items:center;gap:4px"><span class="h">${dh ? hfmt(dh) : ""}</span><button class="add" data-add="${day}" aria-label="Nova tarefa em ${DOW[i]} ${dd.getDate()}">+</button></span></div>${zone("", "Sem período")}${zone("Manhã", "Manhã")}${zone("Tarde", "Tarde")}</div>`;
+  }
+  $("board").innerHTML = b;
+
+  // unplanned
+  const un = all.filter(t => !t.date && pending(t));
+  $("unplanned").innerHTML = un.length ? un.map(card).join("") : `<div class="empty">Tudo planeado. Arrasta para aqui uma tarefa que queiras tirar do quadro.</div>`;
+
+  // done this week
+  const dn = wk.filter(t => t.state === "Feito").sort((a, b) => (b.end || b.date).localeCompare(a.end || a.date));
+  $("doneH").textContent = sel === m0 ? "Feitas nesta semana" : "Feitas em " + range(sel);
+  $("done").innerHTML = dn.length ? dn.map(t => { const r = realMin(t), over = r != null && t.est && r > t.est * 60 * 1.25;
+    return `<div class="fr" data-open="${esc(t.id)}" tabindex="0" role="button"><span style="display:flex;gap:10px;align-items:center"><span class="dot" style="background:${cadColor(t.cad)}"></span><span>${esc(t.title)}</span></span><span class="h">est. ${t.est != null ? hfmt(t.est) : "—"}</span><span class="h${over ? " over-est" : ""}">real ${r != null ? mfmt(r) : "—"}</span>${t.notes ? `<span class="n">${esc(t.notes)}</span>` : ""}</div>`; }).join("")
+    : `<div class="empty">Ainda nenhuma tarefa feita nesta semana.</div>`;
+  tick();
+}
+const byPer = (a, b) => ({ "Manhã": 0, "": 1, "Tarde": 2 }[a.per || ""] - { "Manhã": 0, "": 1, "Tarde": 2 }[b.per || ""]) || byState(a, b);
+const byState = (a, b) => (a.state === "Feito") - (b.state === "Feito");
+
+function todayRow(t, isLate) {
+  const run = running(t), done = t.state === "Feito", r = realMin(t);
+  const right = done ? `<span class="h">real ${r != null ? mfmt(r) : "—"}</span>`
+    : run ? `<span class="timer" data-since="${esc(t.start)}">0:00:00</span><button class="btn" data-stop="${esc(t.id)}">■ Terminar</button>`
+    : `<button class="btn" data-start="${esc(t.id)}">▶ Começar</button>`;
+  return `<div class="row"><button class="chk${done ? " on" : ""}" data-toggle="${esc(t.id)}" aria-label="${done ? "Marcar por fazer: " : "Marcar feita: "}${esc(t.title)}">${done ? chkSvg : ""}</button>
+    <span class="t" data-open="${esc(t.id)}" style="${done ? "text-decoration:line-through;color:var(--soft)" : ""}">${esc(t.title)}</span>
+    ${isLate ? `<span class="late" style="font-size:13px">atrasada · ${esc(short(t.date))}</span><button class="btn ghost" data-today="${esc(t.id)}">Passar para hoje</button>` : ""}
+    ${t.per ? `<span class="badge">${esc(t.per)}</span>` : ""}${cadTag(t)}<span class="h">${t.est != null ? hfmt(t.est) : ""}</span>${right}</div>`;
+}
+function card(t) {
+  const run = running(t), done = t.state === "Feito";
+  return `<div class="card${done ? " done" : ""}${run ? " run" : ""}" style="--c:${cadColor(t.cad)}" data-card="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.title)}"><span class="ct">${esc(t.title)}</span><span class="cm">${cadTag(t) || "<span></span>"}<span>${run ? `<span class="timer" data-since="${esc(t.start)}"></span>` : done ? "✓ feita" : t.est != null ? hfmt(t.est) : ""}</span></span></div>`;
+}
+function tick() { document.querySelectorAll("[data-since]").forEach(e => { e.textContent = clock(Date.now() - new Date(e.dataset.since)); }); }
+setInterval(tick, 1000);
+
+// ---------- week selection ----------
+async function select(m, scroll = true) {
+  sel = m;
+  if (location.hash !== "#semana-" + m) history.replaceState(null, "", "#semana-" + m);
+  render();
+  if (scroll) document.querySelector(".wk.sel")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  if (mcp && !covered(m)) { try { await loadRange(m, addD(m, 6)); } catch (e) { failed(e); } render(); }
+}
+const fromHash = () => { const m = location.hash.match(/^#semana-(\d{4}-\d{2}-\d{2})$/); return m ? monday(m[1]) : null; };
+addEventListener("hashchange", () => { const m = fromHash(); if (m && m !== sel) select(m); });
+
+// ---------- dialog ----------
+function openTask(id, newDate) {
+  const t = id ? tasks.get(id) : null;
+  editing = t ? t.id : { new: true };
+  $("fTitleH").textContent = t ? t.title : "Nova tarefa";
+  $("fName").value = t ? t.title : "";
+  $("fCad").innerHTML = `<option value="">—</option>` + cads.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  $("fCad").value = t?.cad || "";
+  $("fState").value = t ? t.state : "Por fazer";
+  $("fDate").value = t ? (t.date || "") : (newDate || "");
+  $("fEst").value = t?.est ?? "";
+  $("fLim").value = t?.limit || "";
+  $("fNotes").value = t?.notes || "";
+  setPer(t ? t.per : "");
+  const r = t ? realMin(t) : null;
+  $("fReal").textContent = t ? (running(t) ? "Em curso desde " + new Date(t.start).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }) : r != null ? "Tempo real registado: " + mfmt(r) : "") : "";
+  $("fOpen").style.visibility = t && /^https:\/\//.test(t.url) ? "visible" : "hidden";
+  if (t && /^https:\/\//.test(t.url)) $("fOpen").href = t.url;
+  $("fTimer").style.display = t && t.state !== "Feito" && t.state !== "Anulada" ? "" : "none";
+  $("fTimer").textContent = t && running(t) ? "■ Terminar" : "▶ Começar";
+  $("fSave").textContent = t ? "Guardar" : "Criar";
+  $("dlg").showModal();
+  if (!t) $("fName").focus();
+}
+function setPer(v) { fPer = v || ""; $("fPer").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === fPer)); }
+$("fPer").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setPer(b.dataset.v); });
+$("fCancel").addEventListener("click", () => $("dlg").close());
+$("fTimer").addEventListener("click", () => { const t = tasks.get(editing); if (!t) return; $("dlg").close(); running(t) ? stopTimer(t) : startTimer(t); });
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const est = $("fEst").value === "" ? null : Number($("fEst").value);
+  const p = { title: $("fName").value.trim() || "Sem título", cad: $("fCad").value || null, state: $("fState").value, date: $("fDate").value || null,
+    est: Number.isFinite(est) ? est : null, limit: $("fLim").value || null, notes: $("fNotes").value, per: fPer };
+  if (editing?.new) { p.cad = p.cad ? cads.find(c => c.id === p.cad)?.url || null : null; $("dlg").close(); createTask(p); return; }
+  const t = tasks.get(editing); if (!t) return;
+  const diff = {};
+  for (const k of Object.keys(p)) if ((t[k] ?? null) !== (p[k] ?? null) && !(k === "notes" && (t.notes || "") === p.notes) && !(k === "per" && (t.per || "") === p.per)) diff[k] = p[k];
+  if (diff.cad !== undefined) { const c = cads.find(x => x.id === diff.cad); diff.cad = c ? c.url : null; }
+  $("dlg").close();
+  if (!Object.keys(diff).length) return;
+  if (diff.cad !== undefined) diff.cad = diff.cad; // url for Notion
+  const local = { ...diff }; if ("cad" in local) local.cad = p.cad;
+  updateMixed(t, local, diff);
+});
+function updateMixed(t, local, remote) {
+  // local uses cadeira id, Notion needs its URL
+  const before = { ...t };
+  Object.assign(t, local); render();
+  return queue(async () => {
+    try {
+      const props = patchProps(t, remote);
+      if ("date" in remote) { if (remote.date) { const w = await ensureWeek(monday(remote.date)); if (w) { props["Semana"] = [w]; t.week = idOf(w); } } else props["Semana"] = []; }
+      await call("notion-update-page", { page_id: t.id, command: "update_properties", properties: props });
+      setSync("Guardado às " + new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })); toast("Guardado no Notion");
+    } catch (e) { Object.assign(t, before); render(); toast("Não foi possível guardar no Notion. A alteração foi desfeita."); }
+  });
+}
+
+// ---------- clicks ----------
+document.addEventListener("click", e => {
+  if (justDragged) { e.preventDefault(); e.stopPropagation(); return; }
+  const el = e.target.closest("[data-open],[data-card],[data-start],[data-stop],[data-toggle],[data-today],[data-add],[data-week]");
+  if (!el) return;
+  const d = el.dataset, t = tasks.get(d.open || d.card || d.start || d.stop || d.toggle || d.today);
+  if (d.week) return select(d.week);
+  if (d.add) return openTask(null, d.add);
+  if (!t) return;
+  if (d.start) return startTimer(t);
+  if (d.stop) return stopTimer(t);
+  if (d.toggle) return t.state === "Feito" ? update(t, { state: "Por fazer" }) : update(t, { state: "Feito" }, "Marcada como feita");
+  if (d.today) return update(t, { date: today() }, "Passada para hoje");
+  openTask(t.id);
+}, true);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-card],[data-open][tabindex]")) { e.preventDefault(); openTask(e.target.dataset.card || e.target.dataset.open); } });
+$("prev").addEventListener("click", () => select(addD(sel, -7)));
+$("next").addEventListener("click", () => select(addD(sel, 7)));
+$("now").addEventListener("click", () => select(monday(today())));
+$("reload").addEventListener("click", () => loadAll());
+
+// ---------- drag and drop (mouse, pen and touch) ----------
+let drag = null, justDragged = false;
+document.addEventListener("pointerdown", e => {
+  const c = e.target.closest("[data-card]"); if (!c || e.button > 0) return;
+  drag = { el: c, id: c.dataset.card, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType === "touch", pid: e.pointerId };
+  if (drag.touch) drag.timer = setTimeout(() => { if (drag && !drag.on) begin(e.clientX, e.clientY); }, 320);
+});
+function begin(x, y) {
+  const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true);
+  g.classList.add("dragghost"); g.style.width = r.width + "px"; g.style.left = "0"; g.style.top = "0";
+  drag.dx = x - r.left; drag.dy = y - r.top; drag.g = g; drag.on = true;
+  document.body.appendChild(g); drag.el.classList.add("dragging"); document.body.classList.add("dnd");
+  if (navigator.vibrate) try { navigator.vibrate(10); } catch {}
+  move(x, y);
+}
+function move(x, y) {
+  drag.g.style.transform = `translate(${x - drag.dx}px,${y - drag.dy}px) rotate(2deg)`;
+  const z = document.elementFromPoint(x, y)?.closest("[data-drop]");
+  if (z !== drag.z) { drag.z?.classList.remove("over"); z?.classList.add("over"); drag.z = z; }
+  const bw = document.querySelector(".boardw").getBoundingClientRect();
+  if (y > bw.top && y < bw.bottom) { if (x > bw.right - 40) document.querySelector(".boardw").scrollLeft += 12; else if (x < bw.left + 40) document.querySelector(".boardw").scrollLeft -= 12; }
+}
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+  if (!drag.on) { if (drag.touch) { if (dist > 10) { clearTimeout(drag.timer); drag = null; } return; } if (dist > 5) begin(e.clientX, e.clientY); else return; }
+  e.preventDefault(); move(e.clientX, e.clientY);
+});
+document.addEventListener("touchmove", e => { if (drag?.on) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", e => { if (drag?.on || e.target.closest("[data-card]")) e.preventDefault(); });
+function end(e, cancel) {
+  if (!drag || (e && e.pointerId !== drag.pid)) return;
+  clearTimeout(drag.timer);
+  if (drag.on) {
+    const z = drag.z, t = tasks.get(drag.id);
+    drag.g.remove(); drag.el.classList.remove("dragging"); document.body.classList.remove("dnd"); z?.classList.remove("over");
+    justDragged = true; setTimeout(() => (justDragged = false), 60);
+    if (!cancel && z && t) {
+      if (z.dataset.drop === "none") { if (t.date) update(t, { date: null, per: "" }, "Tirada do quadro"); }
+      else { const [day, per] = z.dataset.drop.split("|"); if (t.date !== day || (t.per || "") !== per) update(t, { date: day, per }, `Movida para ${DOW[(parse(day).getDay() + 6) % 7]} ${parse(day).getDate()}${per ? " · " + per.toLowerCase() : ""}`); }
+    }
+  }
+  drag = null;
+}
+document.addEventListener("pointerup", e => end(e, false));
+document.addEventListener("pointercancel", e => end(e, true));
+addEventListener("keydown", e => { if (e.key === "Escape" && drag?.on) end(null, true); });
+
+addEventListener("claude:export", e => e.detail.setRows("#board", [...tasks.values()].filter(t => t.date && monday(t.date) === sel).map(t => ({ Tarefa: t.title, Cadeira: cadName(t.cad), Dia: t.date, "Período": t.per, Estado: t.state, "Estimado (h)": t.est ?? "", Notas: t.notes }))));
+
+// ---------- start ----------
+sel = fromHash() || monday(today());
+render();
+(async () => {
+  mcp = await (self.claude?.use?.("mcp") ?? Promise.resolve(null)).catch(() => null);
+  if (!mcp) { failed({ code: "no_mcp" }); render(); return; }
+  await loadAll();
+  document.querySelector(".wk.sel")?.scrollIntoView({ inline: "center", block: "nearest" });
+  $("sub").textContent = "Ligado às tuas tarefas do Notion · as alterações ficam guardadas lá";
+})();
+setInterval(() => { if (mcp && !drag && !$("dlg").open && document.visibilityState === "visible") loadAll(); }, 5 * 60 * 1000);
+}
+</script>
+</body>
+</html>
