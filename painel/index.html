@@ -93,10 +93,10 @@ h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .tbtn{font-variant-numeric:tabular-nums;min-width:120px}
 .tbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .tbtn.on:hover{background:var(--acc);opacity:.9}
-.st{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .42s cubic-bezier(.4,0,.2,1),color .42s}
+.st{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .9s cubic-bezier(.45,0,.25,1),color .9s}
 .isdone .st,.st.go{background-size:100% 1.5px;color:var(--soft)}
 .okt{color:light-dark(#15803d,#4ade80);font-weight:600}
-.chk.pop{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
+.chk.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
 .card.run{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .card::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--c,transparent)}
@@ -411,7 +411,7 @@ function toggleTimer(t) {
 function markDone(t) {
   document.querySelectorAll(`[data-k="r-${t.id}"] .st,[data-k="c-${t.id}"] .st`).forEach(e => e.classList.add("go"));
   const c = document.querySelector(`[data-k="r-${t.id}"] .chk`); if (c) { c.classList.add("on", "pop"); c.innerHTML = chkSvg; }
-  setTimeout(() => commitDone(t), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 480);
+  setTimeout(() => commitDone(t), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1100);
 }
 function commitDone(t) { const p = running(t) ? pausePatch(t) : {}; update(t, { ...p, state: "Feito" }, "Feita" + (totalMin(t) > 0 ? " · " + mfmt(totalMin(t)) + " no total" : "")); }
 const timerBtn = t => { const run = running(t), b = baseMin(t);
@@ -430,7 +430,7 @@ function play(before) {
     const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
     e.style.transition = "none"; e.style.transform = `translate(${dx}px,${dy}px)`; e.style.position = "relative"; e.style.zIndex = "2";
-    requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = "transform .45s cubic-bezier(.2,.8,.2,1)"; e.style.transform = "";
+    requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = "transform 1.1s cubic-bezier(.45,0,.2,1)"; e.style.transform = "";
       e.addEventListener("transitionend", () => { e.style.transition = e.style.zIndex = e.style.position = ""; }, { once: true }); }));
   });
 }
