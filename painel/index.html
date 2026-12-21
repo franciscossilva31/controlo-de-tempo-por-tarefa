@@ -82,14 +82,17 @@ h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 .dh b{font-size:14px;font-weight:600}
 .dh .add{width:28px;height:28px;border-radius:6px;border:0;background:transparent;color:var(--soft);font-size:18px;line-height:1;display:grid;place-items:center}
 .dh .add:hover{background:var(--hover);color:var(--ink)}
-.zone{display:flex;flex-direction:column;gap:6px;flex:1;border-radius:8px;padding:6px;min-height:72px;transition:background .12s}
+.zone{display:flex;flex-direction:column;gap:6px;flex:1 0 auto;border-radius:8px;padding:6px;min-height:72px;transition:background .12s}
 .zone+.zone{border-top:1px dashed var(--line);border-radius:0 0 8px 8px}
 .zl{font-size:11px;font-weight:600;color:var(--faint);padding:0 2px;display:flex;justify-content:space-between}
 .zone.over,.plist.over{background:var(--accbg);outline:2px dashed var(--acc);outline-offset:-2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;display:flex;flex-direction:column;gap:7px;cursor:grab;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 1px 1px rgba(0,0,0,.03);position:relative;text-align:left;width:100%}
 .card:hover{border-color:var(--faint)}
 .card .ct{font-size:13px;line-height:1.35;font-weight:500}
-.card .cm{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--soft);gap:6px}
+.card .cm{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--soft);gap:6px;white-space:nowrap}
+.tbtn{font-variant-numeric:tabular-nums;min-width:120px}
+.tbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tbtn.on:hover{background:var(--acc);opacity:.9}
 .card.done .ct{text-decoration:line-through;color:var(--soft)}
 .card.run{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .card::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--c,transparent)}
@@ -215,7 +218,7 @@ const WEEKS = "collection://41fa6117-4568-8116-8cdf-000b7be99720";
 const WEEKS_ID = "41fa6117-4568-8116-8cdf-000b7be99720";
 const CADS = "collection://41fa6117-4568-810f-997d-000bb03dc505";
 const COLORS = {TEOES:"#d44c47",METEF:"#9065b0",CONSM:"#448361",METIP:"#337ea9",MCOMP:"#c29343",ESTES:"#c14c8a",AGPIN:"#d9730d"};
-const PROPS = ["Tarefa","Estado","Cadeira","Data planeada","Data limite","Tempo estimado","Notas","Início real","Fim real","Período","Semana","Prioridade"];
+const PROPS = ["Tarefa","Estado","Cadeira","Data planeada","Data limite","Tempo estimado","Notas","Início real","Fim real","Período","Semana","Prioridade","Minutos registados"];
 const DOW = ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
 const MES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 const MESL = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
@@ -260,14 +263,17 @@ function toTask(r) {
     id: idOf(r.url), url: String(r.url || ""), title: r["Tarefa"] || "Sem título", state: r["Estado"] || "Por fazer",
     cad: cad ? idOf(cad) : null, date: r["date:Data planeada:start"] ? r["date:Data planeada:start"].slice(0, 10) : null,
     limit: r["date:Data limite:start"] ? r["date:Data limite:start"].slice(0, 10) : null,
-    est: typeof r["Tempo estimado"] === "number" ? r["Tempo estimado"] : null, notes: r["Notas"] || "",
+    est: typeof r["Tempo estimado"] === "number" ? r["Tempo estimado"] : null, mins: typeof r["Minutos registados"] === "number" ? r["Minutos registados"] : null, notes: r["Notas"] || "",
     start: r["date:Início real:start"] || null, end: r["date:Fim real:start"] || null,
     per: r["Período"] || "", week: rel(r["Semana"])[0] ? idOf(rel(r["Semana"])[0]) : null, prio: r["Prioridade"] || ""
   };
 }
 const cadName = id => cads.find(c => c.id === id)?.name || "";
 const cadColor = id => COLORS[cadName(id)] || "#9a9994";
-const realMin = t => t.start && t.end ? (new Date(t.end) - new Date(t.start)) / 60000 : null;
+const legacy = t => t.start && t.end ? Math.max(0, (new Date(t.end) - new Date(t.start)) / 60000) : 0;
+const baseMin = t => t.mins != null ? t.mins : (running(t) ? 0 : legacy(t)); // minutes already recorded (not counting a running interval)
+const totalMin = t => baseMin(t) + (running(t) ? (Date.now() - new Date(t.start)) / 60000 : 0);
+const realMin = t => { const m = totalMin(t); return m > 0 ? m : null; };
 const running = t => t.state === "Em curso" && t.start && !t.end;
 const pending = t => t.state === "Por fazer" || t.state === "Em curso";
 
@@ -352,6 +358,7 @@ function patchProps(t, p) {
   if ("per" in p) out["Período"] = p.per || null;
   if ("start" in p) { out["date:Início real:start"] = p.start; if (p.start) out["date:Início real:is_datetime"] = 1; }
   if ("end" in p) { out["date:Fim real:start"] = p.end; if (p.end) out["date:Fim real:is_datetime"] = 1; }
+  if ("mins" in p) out["Minutos registados"] = p.mins;
   return out;
 }
 
@@ -389,10 +396,17 @@ async function createTask(p) {
   });
 }
 
-const startTimer = t => { if (tasks.size && [...tasks.values()].some(x => x !== t && running(x))) toast("Atenção: já tens outra tarefa em curso.");
-  update(t, { state: "Em curso", start: new Date().toISOString(), end: null }, "Cronómetro iniciado"); };
-const stopTimer = t => { const end = new Date().toISOString(); const m = t.start ? (new Date(end) - new Date(t.start)) / 60000 : 0;
-  update(t, { state: "Feito", end }, "Feito · " + mfmt(m) + " registados"); };
+// one button: start / pause. Each interval is added to "Minutos registados".
+const pausePatch = t => ({ mins: Math.round(totalMin(t) * 10) / 10, end: new Date().toISOString() });
+function toggleTimer(t) {
+  if (running(t)) { const p = pausePatch(t); return update(t, p, "Pausa · total " + mfmt(p.mins)); }
+  const other = [...tasks.values()].find(x => x !== t && running(x));
+  if (other) update(other, pausePatch(other), "Pausei: " + other.title);
+  update(t, { state: "Em curso", mins: Math.round(baseMin(t) * 10) / 10, start: new Date().toISOString(), end: null }, baseMin(t) > 0 ? "Cronómetro retomado" : "Cronómetro iniciado");
+}
+function markDone(t) { const p = running(t) ? pausePatch(t) : {}; update(t, { ...p, state: "Feito" }, "Feita" + (totalMin(t) > 0 ? " · " + mfmt(totalMin(t)) + " no total" : "")); }
+const timerBtn = t => { const run = running(t), b = baseMin(t);
+  return `<button class="btn tbtn${run ? " on" : ""}" data-timer="${esc(t.id)}" aria-label="${run ? "Pausar" : b > 0 ? "Retomar" : "Começar"}: ${esc(t.title)}">${run ? `❚❚ <span data-since="${esc(t.start)}" data-base="${b}">0:00:00</span>` : b > 0 ? "▶ " + esc(clock(b * 60000)) : "▶ Começar"}</button>`; };
 
 // ---------- render ----------
 const chkSvg = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
@@ -466,8 +480,7 @@ const byState = (a, b) => (a.state === "Feito") - (b.state === "Feito");
 function todayRow(t, isLate) {
   const run = running(t), done = t.state === "Feito", r = realMin(t);
   const right = done ? `<span class="h">real ${r != null ? mfmt(r) : "—"}</span>`
-    : run ? `<span class="timer" data-since="${esc(t.start)}">0:00:00</span><button class="btn" data-stop="${esc(t.id)}">■ Terminar</button>`
-    : `<button class="btn" data-start="${esc(t.id)}">▶ Começar</button>`;
+    : timerBtn(t);
   return `<div class="row"><button class="chk${done ? " on" : ""}" data-toggle="${esc(t.id)}" aria-label="${done ? "Marcar por fazer: " : "Marcar feita: "}${esc(t.title)}">${done ? chkSvg : ""}</button>
     <span class="t" data-open="${esc(t.id)}" style="${done ? "text-decoration:line-through;color:var(--soft)" : ""}">${esc(t.title)}</span>
     ${isLate ? `<span class="late" style="font-size:13px">atrasada · ${esc(short(t.date))}</span><button class="btn ghost" data-today="${esc(t.id)}">Passar para hoje</button>` : ""}
@@ -475,9 +488,9 @@ function todayRow(t, isLate) {
 }
 function card(t) {
   const run = running(t), done = t.state === "Feito";
-  return `<div class="card${done ? " done" : ""}${run ? " run" : ""}" style="--c:${cadColor(t.cad)}" data-card="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.title)}"><span class="ct">${esc(t.title)}</span><span class="cm">${cadTag(t) || "<span></span>"}<span>${run ? `<span class="timer" data-since="${esc(t.start)}"></span>` : done ? "✓ feita" : t.est != null ? hfmt(t.est) : ""}</span></span></div>`;
+  return `<div class="card${done ? " done" : ""}${run ? " run" : ""}" style="--c:${cadColor(t.cad)}" data-card="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.title)}"><span class="ct">${esc(t.title)}</span><span class="cm">${cadTag(t) || "<span></span>"}<span>${run ? `<span class="timer" data-since="${esc(t.start)}" data-base="${baseMin(t)}"></span>` : done ? "✓ feita" : t.est != null ? hfmt(t.est) : ""}</span></span></div>`;
 }
-function tick() { document.querySelectorAll("[data-since]").forEach(e => { e.textContent = clock(Date.now() - new Date(e.dataset.since)); }); }
+function tick() { document.querySelectorAll("[data-since]").forEach(e => { e.textContent = clock(Date.now() - new Date(e.dataset.since) + (Number(e.dataset.base) || 0) * 60000); }); }
 setInterval(tick, 1000);
 
 // ---------- week selection ----------
@@ -506,11 +519,11 @@ function openTask(id, newDate) {
   $("fNotes").value = t?.notes || "";
   setPer(t ? t.per : "");
   const r = t ? realMin(t) : null;
-  $("fReal").textContent = t ? (running(t) ? "Em curso desde " + new Date(t.start).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }) : r != null ? "Tempo real registado: " + mfmt(r) : "") : "";
+  $("fReal").textContent = t ? (running(t) ? "A contar desde " + new Date(t.start).toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }) + (baseMin(t) > 0 ? " · antes já tinhas " + mfmt(baseMin(t)) : "") : r != null ? "Tempo total registado: " + mfmt(r) : "") : "";
   $("fOpen").style.visibility = t && /^https:\/\//.test(t.url) ? "visible" : "hidden";
   if (t && /^https:\/\//.test(t.url)) $("fOpen").href = t.url;
   $("fTimer").style.display = t && t.state !== "Feito" && t.state !== "Anulada" ? "" : "none";
-  $("fTimer").textContent = t && running(t) ? "■ Terminar" : "▶ Começar";
+  $("fTimer").textContent = t && running(t) ? "❚❚ Pausar" : t && baseMin(t) > 0 ? "▶ Retomar" : "▶ Começar";
   $("fSave").textContent = t ? "Guardar" : "Criar";
   $("dlg").showModal();
   if (!t) $("fName").focus();
@@ -518,7 +531,7 @@ function openTask(id, newDate) {
 function setPer(v) { fPer = v || ""; $("fPer").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === fPer)); }
 $("fPer").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setPer(b.dataset.v); });
 $("fCancel").addEventListener("click", () => $("dlg").close());
-$("fTimer").addEventListener("click", () => { const t = tasks.get(editing); if (!t) return; $("dlg").close(); running(t) ? stopTimer(t) : startTimer(t); });
+$("fTimer").addEventListener("click", () => { const t = tasks.get(editing); if (!t) return; $("dlg").close(); toggleTimer(t); });
 $("form").addEventListener("submit", e => {
   e.preventDefault();
   const est = $("fEst").value === "" ? null : Number($("fEst").value);
@@ -552,15 +565,14 @@ function updateMixed(t, local, remote) {
 // ---------- clicks ----------
 document.addEventListener("click", e => {
   if (justDragged) { e.preventDefault(); e.stopPropagation(); return; }
-  const el = e.target.closest("[data-open],[data-card],[data-start],[data-stop],[data-toggle],[data-today],[data-add],[data-week]");
+  const el = e.target.closest("[data-open],[data-card],[data-timer],[data-toggle],[data-today],[data-add],[data-week]");
   if (!el) return;
-  const d = el.dataset, t = tasks.get(d.open || d.card || d.start || d.stop || d.toggle || d.today);
+  const d = el.dataset, t = tasks.get(d.open || d.card || d.timer || d.toggle || d.today);
   if (d.week) return select(d.week);
   if (d.add) return openTask(null, d.add);
   if (!t) return;
-  if (d.start) return startTimer(t);
-  if (d.stop) return stopTimer(t);
-  if (d.toggle) return t.state === "Feito" ? update(t, { state: "Por fazer" }) : update(t, { state: "Feito" }, "Marcada como feita");
+  if (d.timer) return toggleTimer(t);
+  if (d.toggle) return t.state === "Feito" ? update(t, { state: "Por fazer" }) : markDone(t);
   if (d.today) return update(t, { date: today() }, "Passada para hoje");
   openTask(t.id);
 }, true);
