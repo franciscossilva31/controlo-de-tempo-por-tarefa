@@ -285,38 +285,36 @@ async function call(tool, input) {
   if (!mcp) throw { code: "no_mcp" };
   return payloadOf(await mcp.callTool(S, tool, input));
 }
-async function rows(ds, extra) {
-  const p = await call("notion-query-data-sources", { data: { mode: "rows", data_source_url: ds, limit: 100, ...extra } });
-  return Array.isArray(p.results) ? p.results : [];
+// Saved views ("view" mode) are read without using Notion's query allowance.
+const V_TASKS = "view://43da6117-4568-813d-8965-000cf10889a0";   // Tarefas do Planeamento › Painel (não apagar)
+const V_WEEKS = "view://42ca6117-4568-81e0-8e46-000cf09c6d8c";   // Planeamento Semanal › Semanas
+const V_CADS = "view://41fa6117-4568-819a-871a-000cab21e185";    // Cadeiras › Default view
+async function viewRows(view, props) {
+  const out = []; let cursor = null;
+  for (let i = 0; i < 20; i++) {
+    const data = { mode: "view", view_url: view, page_size: 100, filter_properties: props };
+    if (cursor) data.start_cursor = cursor;
+    const p = await call("notion-query-data-sources", { data });
+    if (Array.isArray(p.results)) out.push(...p.results);
+    if (!p.has_more || !p.next_cursor) break;
+    cursor = p.next_cursor;
+  }
+  return out;
 }
-const stateFilter = { type: "property", property: "Estado", propertyType: "status", operator: "status_is", value: [{ type: "is_option", value: "Por fazer" }, { type: "is_option", value: "Em curso" }] };
-const dateRange = (a, b) => ({ type: "property", property: "Data planeada", propertyType: "date", operator: "date_is_within", value: { type: "exact", value: { type: "daterange", start_date: a, end_date: b } } });
-
-async function loadRange(a, b) {
-  const rs = await rows(TASKS, { filter: { type: "group", operator: "and", filters: [dateRange(a, b)] }, filter_properties: PROPS, sort: [{ property: "Data planeada", direction: "ascending" }] });
-  rs.forEach(r => { const t = toTask(r); tasks.set(t.id, t); });
-  loadedRanges.push([a, b]);
-}
-const covered = m => loadedRanges.some(([a, b]) => a <= m && addD(m, 6) <= b);
+const covered = () => true;
 
 async function loadAll() {
   setSync("A sincronizar…");
   try {
     const t0 = today(), m0 = monday(t0);
-    const [cr, wr, pr] = await Promise.all([
-      rows(CADS, { filter_properties: ["Cadeira"] }),
-      rows(WEEKS, { filter_properties: ["Semana", "Início", "Fim", "Estado"], sort: [{ property: "Início", direction: "descending" }] }),
-      rows(TASKS, { filter: { type: "group", operator: "and", filters: [stateFilter] }, filter_properties: PROPS })
-    ]);
+    const [cr, wr, pr] = await Promise.all([viewRows(V_CADS, ["Cadeira"]), viewRows(V_WEEKS, ["Semana", "Início"]), viewRows(V_TASKS, PROPS)]);
     cads.length = 0;
     cr.forEach(r => cads.push({ id: idOf(r.url), url: r.url, name: r["Cadeira"] || "?" }));
     cads.sort((a, b) => a.name.localeCompare(b.name));
     weeks.clear();
     wr.forEach(r => { const s = r["date:Início:start"]; if (s) { const m = monday(s); if (!weeks.has(m) || String(r["Semana"]).startsWith("Semana")) weeks.set(m, { id: idOf(r.url), url: r.url, title: r["Semana"] || "" }); } });
-    tasks.clear(); loadedRanges.length = 0;
+    tasks.clear();
     pr.forEach(r => { const t = toTask(r); tasks.set(t.id, t); });
-    await loadRange(addD(m0, -42), addD(m0, 13));
-    if (sel && !covered(sel)) await loadRange(sel, addD(sel, 6));
     $("notice").innerHTML = "";
     setSync("Sincronizado às " + new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }));
   } catch (e) { failed(e); }
@@ -327,6 +325,7 @@ function failed(e) {
   const code = e?.code || "";
   let msg = "Não consegui ler o Notion. Tenta atualizar daqui a pouco.";
   if (code === "no_mcp") msg = "Esta página precisa da tua ligação ao Notion. Abre-a no Claude, com sessão iniciada, e aceita o acesso ao Notion quando for pedido.";
+  else if (/usage_limit|allowance|limit/i.test(String(e?.message || "") + JSON.stringify(e?.result || ""))) msg = "O Notion atingiu o limite de consultas do teu plano. Volta a tentar daqui a cerca de uma hora.";
   else if (code === "needs_reauth") msg = "A ligação ao Notion expirou. Volta a ligar o Notion em claude.ai → Definições → Conectores e atualiza a página.";
   else if (code === "server_not_connected" || code === "selection_required") msg = "O Notion não está ligado à tua conta Claude. Liga-o em claude.ai → Definições → Conectores.";
   else if (code === "permission_denied" || code === "consent_denied") msg = "O acesso ao Notion foi recusado. Atualiza a página e aceita o pedido de acesso.";
@@ -345,7 +344,7 @@ async function ensureWeek(m) {
   if (weeks.has(m)) return weeks.get(m).url;
   await call("notion-create-pages", { parent: { type: "data_source_id", data_source_id: WEEKS_ID }, pages: [{ properties: {
     "Semana": weekTitle(m), "date:Início:start": m, "date:Início:is_datetime": 0, "date:Fim:start": addD(m, 6), "date:Fim:is_datetime": 0, "Estado": "Planeada" } }] });
-  const wr = await rows(WEEKS, { filter_properties: ["Semana", "Início"], sort: [{ property: "Início", direction: "descending" }] });
+  const wr = await viewRows(V_WEEKS, ["Semana", "Início"]);
   wr.forEach(r => { const s = r["date:Início:start"]; if (s && monday(s) === m && String(r["Semana"]).startsWith("Semana")) weeks.set(m, { id: idOf(r.url), url: r.url, title: r["Semana"] }); });
   return weeks.get(m)?.url || null;
 }
@@ -523,7 +522,7 @@ async function select(m, scroll = true) {
   if (location.hash !== "#semana-" + m) history.replaceState(null, "", "#semana-" + m);
   render();
   if (scroll) document.querySelector(".wk.sel")?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  if (mcp && !covered(m)) { try { await loadRange(m, addD(m, 6)); } catch (e) { failed(e); } render(); }
+
 }
 const fromHash = () => { const m = location.hash.match(/^#semana-(\d{4}-\d{2}-\d{2})$/); return m ? monday(m[1]) : null; };
 addEventListener("hashchange", () => { const m = fromHash(); if (m && m !== sel) select(m); });
