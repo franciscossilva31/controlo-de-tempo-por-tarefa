@@ -1,0 +1,12 @@
+# Amostra de dados reais do Notion, usada só para testar o widget localmente
+widget/replies.json
+
+# Gerado pelo verificador do widget
+widget/index.html
+widget/preview.json
+widget/*.svg
+widget/.rounds.json
+widget/kept/
+
+.env
+node_modules/

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Registo das tarefas – esboço</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#37352f}a:hover{color:#000}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #37352f; background: #ffffff; min-height: 100%; box-sizing: border-box; padding: 40px 32px 56px">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em">Onde fica o registo do que fazes</h1>
+<p style="margin: 0; font-size: 15px; color: #6b6a66">À esquerda, uma tarefa aberta depois do «fecho». À direita, as tarefas feitas da semana, para rever.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+
+<section style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: flex-start; font-size: 12px; color: #6b6a66; background: #f1f1ef; border-radius: 4px; padding: 2px 6px">tarefa aberta (página da tarefa)</span>
+<div style="border: 1px solid #e9e9e7; border-radius: 10px; padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 3px rgba(15,15,15,0.06)">
+<h2 style="margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25">Estudar e fazer exames de Estruturas Especiais</h2>
+
+<div style="display: flex; flex-direction: column; gap: 2px; font-size: 14px">
+<sc-for list="{{props}}" as="p" hint-placeholder-count="7">
+<div style="display: flex; gap: 12px; padding: 5px 0; align-items: baseline">
+<span style="width: 150px; flex: none; color: #6b6a66">{{p.k}}</span>
+<span style="flex: 1 1 auto">{{p.v}}</span>
+</div>
+</sc-for>
+<div style="display: flex; gap: 12px; padding: 6px 0; align-items: center">
+<span style="width: 150px; flex: none; color: #6b6a66">Tempo</span>
+<button type="button" style="font: inherit; font-size: 12px; color: #37352f; background: #ffffff; border: 1px solid #d9d8d4; border-radius: 5px; padding: 4px 8px; min-height: 28px">▶ Começar</button>
+<button type="button" style="font: inherit; font-size: 12px; color: #37352f; background: #ffffff; border: 1px solid #d9d8d4; border-radius: 5px; padding: 4px 8px; min-height: 28px">■ Terminar</button>
+</div>
+<div style="display: flex; gap: 12px; padding: 8px 0 4px; align-items: flex-start">
+<span style="width: 150px; flex: none; color: #6b6a66">Notas</span>
+<span style="flex: 1 1 auto; background: #fbf3db; border-radius: 6px; padding: 8px 10px; line-height: 1.45">Exame 2023 1.ª época feito (13/20). Errei o ex. 3 (placas). Falta: exames 2024 1.ª e 2.ª época.</span>
+</div>
+</div>
+
+<div style="border-top: 1px solid #e9e9e7; padding-top: 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+<h3 style="margin: 0; font-size: 16px; font-weight: 600">Detalhe da sessão</h3>
+<span style="font-size: 12px; color: #6b6a66">só se o registo for longo · escrito pelo «fecho»</span>
+</div>
+<ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; display: flex; flex-direction: column; gap: 2px">
+<li>Ex. 1 (cascas): certo à primeira.</li>
+<li>Ex. 2 (vigas-parede): certo, mas lento (35 min).</li>
+<li>Ex. 3 (placas): errei as condições de fronteira; rever slides do cap. 4.</li>
+<li>Próxima sessão: exame 2024 1.ª época, começar pelo exercício de placas.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<span style="align-self: flex-start; font-size: 12px; color: #6b6a66; background: #f1f1ef; border-radius: 4px; padding: 2px 6px">grupo «Feitas esta semana» aberto · o único sítio onde as Notas aparecem na vista</span>
+<div style="overflow-x: auto; border: 1px solid #e9e9e7; border-radius: 8px">
+<div style="min-width: 560px">
+<div style="display: grid; grid-template-columns: 2.2fr 0.8fr 0.7fr 0.8fr 2.6fr; gap: 12px; padding: 10px 14px; font-size: 12px; font-weight: 600; color: #6b6a66; background: #fafaf9; border-bottom: 1px solid #e9e9e7">
+<span>Tarefa</span><span>Cadeira</span><span>Estim.</span><span>Real</span><span>Notas</span>
+</div>
+<sc-for list="{{done}}" as="d" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 2.2fr 0.8fr 0.7fr 0.8fr 2.6fr; gap: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.4; border-bottom: 1px solid #f1f1ef; align-items: start">
+<span>{{d.title}}</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; color: #55534e"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{d.color}}"></span>{{d.code}}</span>
+<span style="color: #6b6a66">{{d.est}}</span>
+<span style="color: {{d.realColor}}; font-weight: {{d.realWeight}}">{{d.real}}</span>
+<span style="color: #55534e">{{d.notes}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: #6b6a66; line-height: 1.5">Real a laranja e a negrito = demorou bem mais do que o previsto. O Central lê esta lista para saber o que fizeste e ajustar as estimativas.</p>
+</section>
+
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = { TEOES: '#d44c47', METEF: '#9065b0', CONSM: '#448361', ESTES: '#c14c8a', MCOMP: '#c29343' };
+    const row = (title, code, est, real, over, notes) => ({ title, code, est, real, notes, color: C[code], realColor: over ? '#b35c00' : '#55534e', realWeight: over ? '600' : '400' });
+    return {
+      props: [
+        { k: 'Cadeira', v: 'ESTES – Estruturas Especiais' },
+        { k: 'Data planeada', v: '26 dez 2026' },
+        { k: 'Dia da semana', v: 'Sexta-feira (calculado)' },
+        { k: 'Estado', v: 'Feito' },
+        { k: 'Tempo estimado', v: '1 h' },
+        { k: 'Tempo real', v: '1 h 25 min' },
+        { k: 'Prioridade', v: 'Baixa' }
+      ],
+      done: [
+        row('Estudar e fazer exames de Estruturas Especiais', 'ESTES', '1 h', '1 h 25 min', true, 'Exame 2023 1.ª época (13/20); errei placas. Falta 2024.'),
+        row('Estudar TEOES', 'TEOES', '2 h', '2 h 50 min', true, 'Método das forças: fichas 1–2 feitas; dúvida em assentamentos de apoio.'),
+        row('Estudar e fazer exercícios de METEF', 'METEF', '2 h', '1 h 50 min', false, 'Exercícios de barras feitos; falta elementos 2D.'),
+        row('Exercícios de Construções Metálicas', 'CONSM', '1,5 h', '1 h 30 min', false, 'Encurvadura de colunas EC3: 3 exercícios certos.')
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

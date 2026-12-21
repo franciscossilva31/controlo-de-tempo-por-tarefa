@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Planeamento de estudo – esboço</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#37352f}a:hover{color:#000}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #37352f; background: #ffffff; min-height: 100%; box-sizing: border-box; padding: 40px 32px 56px">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px">
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.01em">Planeamento de estudo</h1>
+<p style="margin: 0; font-size: 15px; color: #6b6a66">Semana 22–28 dez · {{totalHours}} h planeadas · exemplo com as tuas tarefas atuais</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<section style="flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+<h2 style="margin: 0; font-size: 19px; font-weight: 600">Hoje · segunda, 22 dez</h2>
+<span style="font-size: 12px; color: #6b6a66; background: #f1f1ef; border-radius: 4px; padding: 2px 6px">vista lista · filtro: data = hoje · sem feitas · botões de tempo</span>
+</div>
+<div style="border: 1px solid #e9e9e7; border-radius: 8px; overflow: hidden">
+<sc-for list="{{today}}" as="t" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #f1f1ef">
+<span aria-hidden="true" style="width: 16px; height: 16px; border: 1.5px solid #b9b8b4; border-radius: 4px; flex: none"></span>
+<span style="flex: 1 1 auto; font-size: 15px">{{t.title}}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #55534e"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{t.color}}"></span>{{t.code}}</span>
+<span style="font-size: 13px; color: #6b6a66; width: 44px; text-align: right">{{t.hours}} h</span>
+<button type="button" style="font: inherit; font-size: 12px; color: #37352f; background: #ffffff; border: 1px solid #d9d8d4; border-radius: 5px; padding: 4px 8px; min-height: 28px; cursor: pointer">▶ Começar</button>
+<button type="button" style="font: inherit; font-size: 12px; color: #37352f; background: #ffffff; border: 1px solid #d9d8d4; border-radius: 5px; padding: 4px 8px; min-height: 28px; cursor: pointer">■ Terminar</button>
+<span style="font-size: 12px; color: #6b6a66; width: 74px; text-align: right">real: {{t.real}}</span>
+</div>
+</sc-for>
+<div style="padding: 10px 14px; font-size: 13px; color: #6b6a66; background: #fafaf9">Total de hoje: {{todayHours}} h</div>
+</div>
+</section>
+
+<section style="flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+<h2 style="margin: 0; font-size: 19px; font-weight: 600">Próximos prazos e exames</h2>
+<span style="font-size: 12px; color: #6b6a66; background: #f1f1ef; border-radius: 4px; padding: 2px 6px">vista lista · ordenada por data</span>
+</div>
+<div style="border: 1px solid #e9e9e7; border-radius: 8px; overflow: hidden">
+<sc-for list="{{deadlines}}" as="d" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #f1f1ef">
+<span style="font-size: 13px; font-weight: 600; color: #55534e; width: 58px; flex: none">{{d.date}}</span>
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{d.color}}; flex: none"></span>
+<span style="font-size: 14px">{{d.title}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+<h2 style="margin: 0; font-size: 19px; font-weight: 600">Esta semana</h2>
+<span style="font-size: 12px; color: #6b6a66; background: #f1f1ef; border-radius: 4px; padding: 2px 6px">quadro por dia (ou calendário semanal) · arrastar muda o dia · horas somadas por dia</span>
+</div>
+<div style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; min-width: 1080px">
+<sc-for list="{{days}}" as="day" hint-placeholder-count="7">
+<div style="background: #f7f7f5; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 300px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 2px 2px 4px">
+<span style="font-size: 14px; font-weight: 600">{{day.label}}</span>
+<span style="font-size: 12px; color: #6b6a66">{{day.hours}} h</span>
+</div>
+<sc-for list="{{day.tasks}}" as="c" hint-placeholder-count="2">
+<div style="background: #ffffff; border: 1px solid #e9e9e7; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; line-height: 1.35">{{c.title}}</span>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #55534e">
+<span style="display: inline-flex; align-items: center; gap: 5px"><span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 50%; background: {{c.color}}"></span>{{c.code}}</span>
+<span style="color: #6b6a66">{{c.hours}} h</span>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{day.empty}}" hint-placeholder-val="{{ false }}">
+<span style="font-size: 12px; color: #8a8984; padding: 4px 2px">{{day.emptyText}}</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #e9e9e7; padding-top: 16px">
+<sc-for list="{{toggles}}" as="g" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 4px; font-size: 15px; color: #55534e">
+<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M4 2l4 4-4 4" fill="none" stroke="#8a8984" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<span>{{g.label}}</span>
+<span style="font-size: 12px; color: #8a8984">{{g.hint}}</span>
+</div>
+</sc-for>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = { TEOES: '#d44c47', METEF: '#9065b0', CONSM: '#448361', METIP: '#337ea9', MCOMP: '#c29343', ESTES: '#c14c8a', AGPIN: '#d9730d' };
+    const t = (title, code, hours) => ({ title, code, hours, color: C[code] });
+    const raw = [
+      ['Seg 22', [t('Estudar e fazer exercícios de METEF', 'METEF', 2), t('Estudar TEOES', 'TEOES', 2)]],
+      ['Ter 23', [t('Continuar o relatório de METIP', 'METIP', 2), t('Exercícios de Construções Metálicas', 'CONSM', 1.5)]],
+      ['Qua 24', [t('Continuar o trabalho de METEF', 'METEF', 1.5)]],
+      ['Qui 25', []],
+      ['Sex 26', [t('Acabar exercício de Materiais Compósitos', 'MCOMP', 1.5), t('Fazer exames de Estruturas Especiais', 'ESTES', 1)]],
+      ['Sáb 27', [t('Estudar TEOES', 'TEOES', 2)]],
+      ['Dom 28', []]
+    ];
+    const fmt = (n) => String(n).replace('.', ',');
+    let total = 0;
+    const days = raw.map(([label, tasks]) => {
+      const h = tasks.reduce((s, x) => s + x.hours, 0);
+      total += h;
+      return { label, hours: fmt(h), empty: tasks.length === 0, emptyText: label.startsWith('Qui') ? 'Natal · livre' : 'Livre', tasks: tasks.map((x) => ({ ...x, hours: fmt(x.hours) })) };
+    });
+    const reals = ['1 h 10 min', '—'];
+    const today = raw[0][1].map((x, i) => ({ ...x, hours: fmt(x.hours), real: reals[i] || '—' }));
+    return {
+      days,
+      today,
+      todayHours: fmt(raw[0][1].reduce((s, x) => s + x.hours, 0)),
+      totalHours: fmt(total),
+      deadlines: [
+        { date: '[data]', title: 'Entrega – trabalho de METIP', color: C.METIP },
+        { date: '[data]', title: 'Exame – Teoria das Estruturas', color: C.TEOES },
+        { date: '[data]', title: 'Exame – Métodos de Elementos Finitos', color: C.METEF },
+        { date: '[data]', title: 'Exame – Construções Metálicas', color: C.CONSM }
+      ],
+      toggles: [
+        { label: 'Feitas esta semana', hint: 'recolhido · com tempo real vs. estimado' },
+        { label: 'Histórico de semanas', hint: 'recolhido · semanas anteriores' },
+        { label: 'Tarefas pessoais', hint: 'recolhido' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
